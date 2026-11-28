@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body {
+            background-color: #1e1e1e;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin-top: 150px;
+        }
+
+        h1 {
+            font-size: 50px;
+            margin-bottom: 40px;
+        }
+
+        .button-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .button {
+            width: 200px;
+            padding: 20px;
+            background-color: #4CAF50;
+            color: white;
+            font-size: 28px;
+            text-decoration: none;
+            border-radius: 10px;
+            transition: 0.3s;
+        }
+
+        .button:hover {
+            background-color: #45a049;
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="button-container">
+    <a href="index.html" class="button">Back to menu</a>
+</div>
+
+<h1>Hangman</h1>
+
+<p><strong>Lives left:</strong> <span id="lives"></span></p>
+<p><strong>Used letters:</strong> <span id="used-letters"></span></p>
+
+<pre id="hangman-visual"></pre>
+
+<div id="word-display"></div>
+
+<div>
+    <label for="guess">guess a letter:</label>
+    <input type="text" id="guess" maxlength="1">
+    <button id="guess-button">Raden</button>
+    <button id="restart-button">Opnieuw starten</button>
+</div>
+
+<p id="message"></p>
+
+<script>
+    const words = [
+      "aback", "abandoned", "adorable", "afraid", "amazing",
+      "angry", "blue", "bottle", "camera", "cat", "dog",
+      "friend", "happy", "house", "market", "school", "table",
+      "train", "tree", "water", "yellow", "zebra", "computer", "schoolboard", "Supercalifragilisticexpialidocious"
+    ];
+
+    const livesVisual = {
+      7: "",
+      6: "|\n|\n|\n|\n|\n",
+      5: "___________\n| /\n|/\n|\n|\n|\n",
+      4: "___________\n| / |\n|/\n|\n|\n|\n",
+      3: "___________\n| / |\n|/ ( )\n|\n|\n|\n",
+      2: "___________\n| / |\n|/ ( )\n|   |\n|\n|\n",
+      1: "___________\n| / |\n|/ ( )\n|   |\n|  /\n|\n",
+      0: "___________\n| / |\n|/ ( )\n|   |\n|  / \\\n|\n"
+    };
+
+    let word = "";
+    let wordLetters = new Set();
+    let usedLetters = new Set();
+    let lives = 7;
+
+    const livesSpan = document.getElementById("lives");
+    const usedLettersSpan = document.getElementById("used-letters");
+    const hangmanVisualPre = document.getElementById("hangman-visual");
+    const wordDisplayDiv = document.getElementById("word-display");
+    const messageP = document.getElementById("message");
+    const guessInput = document.getElementById("guess");
+    const guessButton = document.getElementById("guess-button");
+    const restartButton = document.getElementById("restart-button");
+
+    function getValidWord(wordsArray) {
+      let w = "";
+      while (true) {
+        w = wordsArray[Math.floor(Math.random() * wordsArray.length)].toUpperCase();
+        if (!w.includes(" ") && !w.includes("-")) {
+          return w;
+        }
+      }
+    }
+
+    function updateDisplay() {
+      livesSpan.textContent = lives;
+      usedLettersSpan.textContent = Array.from(usedLetters).join(" ");
+      hangmanVisualPre.textContent = livesVisual[lives];
+
+      const wordList = word
+        .split("")
+        .map(letter => usedLetters.has(letter) ? letter : "-")
+        .join(" ");
+      wordDisplayDiv.textContent = wordList;
+    }
+
+    function checkGameState() {
+      if (lives <= 0) {
+        messageP.textContent = "Je bent dood. Het woord was: " + word;
+        guessButton.disabled = true;
+        guessInput.disabled = true;
+      } else if (Array.from(wordLetters).every(letter => usedLetters.has(letter))) {
+        messageP.textContent = "YAY! Je hebt het woord geraden: " + word + " !!";
+        guessButton.disabled = true;
+        guessInput.disabled = true;
+      }
+    }
+
+    function handleGuess() {
+      const userLetter = guessInput.value.toUpperCase();
+      guessInput.value = "";
+      messageP.textContent = "";
+
+      if (!userLetter.match(/^[A-Z]$/)) {
+        messageP.textContent = "Ongeldige invoer. Voer één letter in.";
+        return;
+      }
+
+      if (usedLetters.has(userLetter)) {
+        messageP.textContent = "Je hebt deze letter al gebruikt. Kies een andere.";
+        return;
+      }
+
+      usedLetters.add(userLetter);
+
+      if (!wordLetters.has(userLetter)) {
+        lives -= 1;
+        messageP.textContent = "De letter " + userLetter + " zit niet in het woord.";
+      }
+
+      updateDisplay();
+      checkGameState();
+    }
+
+    function startGame() {
+      word = getValidWord(words);
+      wordLetters = new Set(word.split(""));
+      usedLetters = new Set();
+      lives = 7;
+      messageP.textContent = "";
+      guessButton.disabled = false;
+      guessInput.disabled = false;
+      updateDisplay();
+      guessInput.focus();
+    }
+
+    guessButton.addEventListener("click", handleGuess);
+    guessInput.addEventListener("keyup", function (event) {
+      if (event.key === "Enter") {
+        handleGuess();
+      }
+    });
+    restartButton.addEventListener("click", startGame);
+
+    startGame();
+</script>
+
+</body>
+</html>
